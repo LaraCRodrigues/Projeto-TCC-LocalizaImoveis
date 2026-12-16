@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { BuscaIaService, FiltrosIA } from '../../../services/busca-ia';
 
 @Component({
   selector: 'app-explorar-imoveis',
@@ -19,6 +20,17 @@ export class ExplorarImoveis {
   perfilUsuario = '';
 
   menuUsuarioAberto = false;
+
+  // ==========================================
+  // BUSCA COM IA
+  // ==========================================
+
+  buscaIA = '';
+  buscandoIA = signal(false);
+  erroIA = signal('');
+  filtrosIA = signal<FiltrosIA | null>(null);
+
+  constructor(private buscaIaService: BuscaIaService) {}
 
   // ==========================================
   // BUSCA
@@ -186,9 +198,6 @@ export class ExplorarImoveis {
   }
 
   // ==========================================
-  // BUSCA
-  // ==========================================
-  // ==========================================
   // BUSCA E FILTROS
   // ==========================================
 
@@ -249,12 +258,43 @@ export class ExplorarImoveis {
 
   // Resultados filtrados para a seção "Imóveis perto de você"
   get imoveisProximosFiltrados() {
-    return this.imoveisProximos.filter((imovel) => this.correspondeAosFiltros(imovel));
+    const lista = this.imoveisProximos.filter((imovel) => this.correspondeAosFiltros(imovel));
+    const filtros = this.filtrosIA();
+
+    return filtros ? this.buscaIaService.filtrar(lista, filtros) : lista;
   }
 
   // Resultados filtrados para a seção "Todos os imóveis"
   get imoveisFiltrados() {
-    return this.imoveis.filter((imovel) => this.correspondeAosFiltros(imovel));
+    const lista = this.imoveis.filter((imovel) => this.correspondeAosFiltros(imovel));
+    const filtros = this.filtrosIA();
+
+    return filtros ? this.buscaIaService.filtrar(lista, filtros) : lista;
+  }
+
+  // ==========================================
+  // BUSCA COM IA
+  // ==========================================
+
+  async buscarComIA(): Promise<void> {
+    if (!this.buscaIA.trim()) return;
+
+    this.buscandoIA.set(true);
+    this.erroIA.set('');
+
+    try {
+      this.filtrosIA.set(await this.buscaIaService.interpretar(this.buscaIA));
+    } catch (e: any) {
+      this.erroIA.set(e.message || 'Erro ao buscar.');
+    } finally {
+      this.buscandoIA.set(false);
+    }
+  }
+
+  limparBuscaIA(): void {
+    this.buscaIA = '';
+    this.filtrosIA.set(null);
+    this.erroIA.set('');
   }
 
   // ==========================================
