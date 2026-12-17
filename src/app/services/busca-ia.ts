@@ -69,7 +69,6 @@ export class BuscaIaService {
     return [...resultado].sort((a, b) => pontos(b) - pontos(a));
   }
 
-  // 'R$ 1.850.000' -> 1850000
   private precoParaNumero(preco: string): number {
     return Number(String(preco).replace(/\D/g, '')) || 0;
   }

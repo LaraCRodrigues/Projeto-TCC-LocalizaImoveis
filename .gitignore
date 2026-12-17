@@ -6,6 +6,10 @@
 /out-tsc
 /bazel-out
 
+# Variáveis de ambiente
+.env
+server/.env
+
 # Node
 /node_modules
 npm-debug.log
