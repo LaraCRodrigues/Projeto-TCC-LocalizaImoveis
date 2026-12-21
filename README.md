@@ -1,59 +1,38 @@
-# MoradiaApp
+# 🏠 LocalizaImóveis
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.8.
+> Plataforma web de busca e exploração de imóveis com suporte a inteligência artificial, desenvolvida como Trabalho de Conclusão de Curso (TCC).
 
-## Development server
+---
 
-To start a local development server, run:
+## 📋 Sobre o Projeto
 
-```bash
-ng serve
-```
+O **LocalizaImóveis** tem como objetivo facilitar a busca e a filtragem de imóveis, oferecendo uma interface moderna e intuitiva combinada com um assistente de busca inteligente alimentado por IA (via **Groq API**).
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+---
 
-## Code scaffolding
+## 🛠️ Tecnologias Utilizadas
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+- **Front-end:** [Angular](https://angular.dev/) (TypeScript, HTML, CSS)
+- **Back-end:** [Node.js](https://nodejs.org/) (`server/server.js`)
+- **Inteligência Artificial:** [Groq API](https://console.groq.com/)
+- **Controle de Versão:** Git & GitHub
 
-```bash
-ng generate component component-name
-```
+---
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## 📁 Estrutura do Projeto
 
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+```text
+Projeto-TCC-LocalizaImoveis/
+├── server/
+│   ├── server.js          # Servidor back-end e integração com a API da Groq
+│   └── .env               # Variáveis de ambiente (NÃO versionado)
+├── src/
+│   └── app/
+│       ├── pages/
+│       │   ├── home/                      # Página inicial
+│       │   └── imoveis/explorar-imoveis/  # Listagem e exploração de imóveis
+│       └── services/
+│           └── busca-ia.ts                # Serviço de comunicação com a IA
+├── angular.json
+├── package.json
+└── .gitignore
