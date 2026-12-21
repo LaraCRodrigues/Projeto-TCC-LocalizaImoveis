@@ -11,8 +11,17 @@ export interface FiltrosIA {
   prioridades: string[];
 }
 
-// Só os campos que a busca usa. Serve tanto para o IMOVEIS do model
-// quanto para a lista local do explorar-imoveis.
+export interface MensagemChat {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface RespostaChat {
+  resposta: string;
+  filtros: FiltrosIA | null;
+}
+
+
 export interface ImovelBusca {
   tipo: string;
   localizacao: string;
@@ -31,8 +40,8 @@ export interface ImovelBusca {
 @Injectable({ providedIn: 'root' })
 export class BuscaIaService {
   private url = 'http://localhost:3000/api/busca';
+  private urlChat = 'http://localhost:3000/api/chat';
 
-  // Envia a frase para o servidor e recebe os filtros.
   async interpretar(consulta: string): Promise<FiltrosIA> {
     const resposta = await fetch(this.url, {
       method: 'POST',
@@ -47,6 +56,23 @@ export class BuscaIaService {
     }
 
     return dados.filtros as FiltrosIA;
+  }
+
+  // Conversa com o assistente: envia o histórico e recebe a resposta (e filtros, se for hora de buscar).
+  async conversar(mensagens: MensagemChat[]): Promise<RespostaChat> {
+    const resposta = await fetch(this.urlChat, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mensagens }),
+    });
+
+    const dados = await resposta.json();
+
+    if (!resposta.ok) {
+      throw new Error(dados.erro || 'Erro ao conversar com o assistente.');
+    }
+
+    return dados as RespostaChat;
   }
 
   // Aplica os filtros e ordena pelas prioridades (notas da região).
@@ -73,7 +99,6 @@ export class BuscaIaService {
     return [...resultado].sort((a, b) => pontos(b) - pontos(a));
   }
 
-  // 'R$ 1.850.000' -> 1850000
   private precoParaNumero(preco: string): number {
     return Number(String(preco).replace(/\D/g, '')) || 0;
   }

@@ -5,6 +5,8 @@ import { Router, RouterLink } from '@angular/router';
 import { NgClass } from '@angular/common';
 import { Imovel, IMOVEIS } from '../../models/imovel';
 import { RouterLinkActive } from '@angular/router';
+import { ChatImoveis } from '../../components/chat-imoveis/chat-imoveis';
+
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -14,7 +16,8 @@ import { RouterLinkActive } from '@angular/router';
     RouterLink,
     NgClass,
      RouterLink,
-  RouterLinkActive
+  RouterLinkActive,
+  ChatImoveis
   ],
 
   templateUrl: './home.html',
