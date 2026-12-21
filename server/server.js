@@ -5,7 +5,7 @@ const app = express();
 app.use(cors({ origin: 'http://localhost:4200' }));
 app.use(express.json({ limit: '10kb' }));
 
-const MODELO = 'claude-haiku-5-5';
+const MODELO = 'openai/gpt-oss-20b';
 
 const SISTEMA = `Você converte pedidos de busca de imóveis em filtros JSON.
 Responda SOMENTE com um objeto JSON, sem texto extra e sem markdown, neste formato:
@@ -50,23 +50,27 @@ app.post('/api/busca', async (req, res) => {
     return res.status(400).json({ erro: 'Digite uma busca com até 300 caracteres.' });
   }
 
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.GROQ_API_KEY) {
     return res.status(500).json({ erro: 'Chave da API não configurada no servidor.' });
   }
 
   try {
-    const resposta = await fetch('https://api.anthropic.com/v1/messages', {
+    const resposta = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'content-type': 'application/json',
-        'x-api-key': process.env.ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
       },
       body: JSON.stringify({
         model: MODELO,
-        max_tokens: 400,
-        system: SISTEMA,
-        messages: [{ role: 'user', content: consulta }],
+        temperature: 0,
+        max_completion_tokens: 1000,
+        reasoning_effort: 'low',
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: SISTEMA },
+          { role: 'user', content: consulta },
+        ],
       }),
     });
 
@@ -76,14 +80,10 @@ app.post('/api/busca', async (req, res) => {
     }
 
     const dados = await resposta.json();
-    const texto = dados.content
-      .filter((b) => b.type === 'text')
-      .map((b) => b.text)
-      .join('')
-      .replace(/```json|```/g, '')
-      .trim();
+    const texto = dados.choices?.[0]?.message?.content ?? '{}';
+    const json = texto.match(/\{[\s\S]*\}/)?.[0] ?? '{}';
 
-    res.json({ filtros: sanitizar(JSON.parse(texto)) });
+    res.json({ filtros: sanitizar(JSON.parse(json)) });
   } catch (erro) {
     console.error('Falha na busca:', erro);
     res.status(500).json({ erro: 'Não foi possível interpretar sua busca.' });

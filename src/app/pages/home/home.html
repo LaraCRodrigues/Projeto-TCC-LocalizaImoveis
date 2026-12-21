@@ -32,8 +32,6 @@
 
         }
 
-
-
       </nav>
 
 
@@ -444,8 +442,6 @@
   <main class="pt-20">
 
 
-
-
     <!-- IMÓVEIS -->
     <section class="max-w-[1440px] mx-auto px-4 lg:px-8 py-14">
 
@@ -688,40 +684,81 @@
               </h2>
 
               <p class="mt-4 max-w-2xl text-base leading-7 text-slate-500">
-
-                Continue explorando nossos imóveis ou fale com um de nossos
-                corretores. Podemos ajudar você a encontrar uma opção que
-                combine com suas necessidades.
-
+                Descreva do seu jeito o que você procura e a nossa IA mostra
+                os imóveis que combinam com o seu pedido.
               </p>
 
 
-              <!-- Botões -->
-           
-              <div class="mt-8 flex flex-col gap-3 sm:flex-row md:justify-start">
+              <!-- Busca com IA -->
+              <div class="mt-6 flex flex-col gap-3 sm:flex-row">
 
-                <a routerLink="/imoveis/explorar"
-                  class="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-3.5 font-semibold text-white shadow-sm transition hover:bg-teal-700 hover:shadow-md">
+                <label for="busca-ia-home" class="sr-only">Descreva o imóvel que você procura</label>
 
-                  <span class="material-symbols-outlined">
-                    search
+                <input id="busca-ia-home" type="text" [(ngModel)]="buscaIA" (keyup.enter)="buscarComIA()"
+                  maxlength="300" placeholder="Ex.: casa com 3 quartos em Camaçari até 500 mil"
+                  class="h-14 w-full rounded-xl border border-slate-200 bg-slate-50 px-5 text-slate-900
+                         outline-none transition focus:border-teal-600 focus:ring-4 focus:ring-teal-600/15">
+
+                <button type="button" (click)="buscarComIA()" [disabled]="buscandoIA()"
+                  class="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-600
+                         px-6 font-semibold text-white shadow-sm transition hover:bg-teal-700
+                         focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/30
+                         disabled:cursor-wait disabled:opacity-70">
+                  <span class="material-symbols-outlined motion-reduce:animate-none"
+                        [class.animate-spin]="buscandoIA()">
+                    {{ buscandoIA() ? 'progress_activity' : 'auto_awesome' }}
                   </span>
-
-                  Explorar imóveis
-                </a>
-
-                <button type="button" (click)="abrirContatoCorretor()"
-                  class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3.5 font-semibold text-slate-700 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700">
-
-                  <span class="material-symbols-outlined">
-                    support_agent
-                  </span>
-
-                  Falar com um corretor
+                  {{ buscandoIA() ? 'Buscando...' : 'Buscar com IA' }}
                 </button>
 
               </div>
-              
+
+              <div class="mt-3 flex flex-wrap items-center gap-2">
+                <span class="text-sm text-slate-500">Experimente:</span>
+
+                @for (exemplo of exemplosBusca; track exemplo) {
+                  <button type="button" (click)="buscarComIA(exemplo)" [disabled]="buscandoIA()"
+                    class="rounded-full border border-teal-200 bg-white px-4 py-1.5 text-sm text-slate-700
+                           transition hover:border-teal-600 hover:bg-teal-50 disabled:opacity-60
+                           focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/20">
+                    {{ exemplo }}
+                  </button>
+                }
+              </div>
+
+              <div aria-live="polite">
+
+                @if (erroIA()) {
+                  <p class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {{ erroIA() }}
+                  </p>
+                }
+
+                @if (filtrosIA() && !buscandoIA()) {
+                  <div class="mt-5 border-t border-slate-100 pt-4">
+
+                    <p class="text-sm font-semibold text-slate-900">A IA entendeu:</p>
+
+                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                      @for (chip of filtrosEntendidos; track chip) {
+                        <span class="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-700">
+                          {{ chip }}
+                        </span>
+                      } @empty {
+                        <span class="text-sm text-slate-500">Nenhum filtro específico.</span>
+                      }
+
+                      <button type="button" (click)="limparBuscaIA()"
+                        class="ml-auto rounded text-sm font-semibold text-teal-700 underline-offset-4 hover:underline
+                               focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/20">
+                        Limpar busca
+                      </button>
+                    </div>
+
+                  </div>
+                }
+
+              </div>
 
             </div>
 
@@ -750,6 +787,70 @@
           </div>
 
         </div>
+
+
+        <!-- RESULTADOS DA BUSCA COM IA -->
+        @if (filtrosIA() && !buscandoIA()) {
+          <div class="mt-10">
+
+            @if (resultadosIA().length > 0) {
+
+              <h3 class="text-xl font-semibold text-white">
+                {{ resultadosIA().length }} imóveis combinam com o seu pedido
+              </h3>
+
+              <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+
+                @for (imovel of resultadosIA().slice(0, 6); track imovel.id) {
+
+                  <a [routerLink]="['/imovel', imovel.id]"
+                    class="group overflow-hidden rounded-2xl bg-white shadow-lg transition
+                           hover:-translate-y-1 hover:shadow-xl
+                           focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-400/60">
+
+                    <img [src]="imovel.imagem" [alt]="imovel.titulo" class="h-44 w-full object-cover">
+
+                    <div class="p-4">
+
+                      <p class="text-sm font-medium text-teal-700">{{ imovel.tipo }}</p>
+
+                      <h4 class="mt-1 line-clamp-2 font-semibold text-slate-900">{{ imovel.titulo }}</h4>
+
+                      <p class="mt-1 text-sm text-slate-500">{{ imovel.localizacao }}</p>
+
+                      <p class="mt-2 text-sm text-slate-600">
+                        {{ imovel.quartos > 0 ? imovel.quartos + ' quartos · ' : '' }}{{ imovel.area }} m²
+                      </p>
+
+                      @if (prioridadesBusca.length) {
+                        <div class="mt-3 flex flex-wrap gap-2">
+                          @for (p of prioridadesBusca; track p) {
+                            <span class="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-700">
+                              {{ rotuloPrioridade(p) }} {{ notaPrioridade(imovel, p) }}
+                            </span>
+                          }
+                        </div>
+                      }
+
+                      <p class="mt-3 text-lg font-bold text-slate-900">{{ imovel.preco }}</p>
+
+                    </div>
+
+                  </a>
+                }
+
+              </div>
+
+            } @else {
+
+              <p class="rounded-2xl bg-white/10 px-5 py-4 text-slate-200">
+                Nenhum imóvel combina com esse pedido. Tente aumentar o valor máximo ou buscar em outra região.
+              </p>
+
+            }
+
+          </div>
+        }
 
       </div>
 

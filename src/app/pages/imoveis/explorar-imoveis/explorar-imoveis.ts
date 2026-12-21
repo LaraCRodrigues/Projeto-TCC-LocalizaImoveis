@@ -32,6 +32,50 @@ export class ExplorarImoveis {
 
   constructor(private buscaIaService: BuscaIaService) {}
 
+  exemplosBusca = [
+    'Casa com 3 quartos em Camaçari',
+    'Apartamento até 400 mil',
+    'Terreno em Abrantes',
+  ];
+
+  private rotulosPrioridade: Record<string, string> = {
+    seguranca: 'segurança',
+    transporte: 'transporte',
+    comercio: 'comércio',
+    escolas: 'escolas',
+    hospitais: 'hospitais',
+    lazer: 'lazer',
+  };
+
+  usarExemplo(texto: string): void {
+    this.buscaIA = texto;
+    this.buscarComIA();
+  }
+
+  // Etiquetas mostrando o que a IA entendeu da frase
+  get filtrosEntendidos(): string[] {
+    const f = this.filtrosIA();
+
+    if (!f) return [];
+
+    const moeda = (v: number) => 'R$ ' + v.toLocaleString('pt-BR');
+    const chips: string[] = [];
+
+    if (f.tipo) chips.push(f.tipo);
+    if (f.cidade) chips.push(f.cidade);
+    if (f.precoMin !== null) chips.push('A partir de ' + moeda(f.precoMin));
+    if (f.precoMax !== null) chips.push('Até ' + moeda(f.precoMax));
+    if (f.quartosMin !== null) chips.push(f.quartosMin + '+ quartos');
+    if (f.banheirosMin !== null) chips.push(f.banheirosMin + '+ banheiros');
+    if (f.vagasMin !== null) chips.push(f.vagasMin + '+ vagas');
+
+    f.prioridades.forEach((p) =>
+      chips.push('Prioridade: ' + (this.rotulosPrioridade[p] ?? p)),
+    );
+
+    return chips;
+  }
+
   // ==========================================
   // BUSCA
   // ==========================================

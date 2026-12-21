@@ -11,6 +11,8 @@ export interface FiltrosIA {
   prioridades: string[];
 }
 
+// Só os campos que a busca usa. Serve tanto para o IMOVEIS do model
+// quanto para a lista local do explorar-imoveis.
 export interface ImovelBusca {
   tipo: string;
   localizacao: string;
@@ -30,6 +32,7 @@ export interface ImovelBusca {
 export class BuscaIaService {
   private url = 'http://localhost:3000/api/busca';
 
+  // Envia a frase para o servidor e recebe os filtros.
   async interpretar(consulta: string): Promise<FiltrosIA> {
     const resposta = await fetch(this.url, {
       method: 'POST',
@@ -46,6 +49,7 @@ export class BuscaIaService {
     return dados.filtros as FiltrosIA;
   }
 
+  // Aplica os filtros e ordena pelas prioridades (notas da região).
   filtrar<T extends ImovelBusca>(imoveis: T[], f: FiltrosIA): T[] {
     const resultado = imoveis.filter((i) => {
       const preco = this.precoParaNumero(i.preco);
@@ -69,10 +73,12 @@ export class BuscaIaService {
     return [...resultado].sort((a, b) => pontos(b) - pontos(a));
   }
 
+  // 'R$ 1.850.000' -> 1850000
   private precoParaNumero(preco: string): number {
     return Number(String(preco).replace(/\D/g, '')) || 0;
   }
 
+  // minúsculas e sem acento, para comparar "Camaçari" com "camacari"
   private norm(texto: string): string {
     return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   }

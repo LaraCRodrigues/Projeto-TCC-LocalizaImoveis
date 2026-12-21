@@ -1,4 +1,5 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { BuscaIaService, FiltrosIA } from '../../services/busca-ia';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { NgClass } from '@angular/common';
@@ -79,6 +80,23 @@ export class Home implements OnDestroy {
     this.iniciarCarrossel();
 
   }
+  // ==========================================
+  // busca por ia
+  // ==========================================
+private buscaIaService = inject(BuscaIaService);
+
+  buscaIA = '';
+
+  exemplosBusca = [
+    'Casa com 3 quartos em Camaçari',
+    'Apartamento até 400 mil',
+    'Terreno em Abrantes',
+  ];
+
+  buscandoIA = signal(false);
+  erroIA = signal('');
+  filtrosIA = signal<FiltrosIA | null>(null);
+  resultadosIA = signal<Imovel[]>([]);
 
 
   // ==========================================
@@ -150,7 +168,75 @@ export class Home implements OnDestroy {
 
   }
 
+private rotulosPrioridade: Record<string, string> = {
+    seguranca: 'Segurança',
+    transporte: 'Transporte',
+    comercio: 'Comércio',
+    escolas: 'Escolas',
+    hospitais: 'Hospitais',
+    lazer: 'Lazer',
+  };
 
+  async buscarComIA(texto: string = this.buscaIA): Promise<void> {
+    const consulta = texto.trim();
+
+    if (!consulta) return;
+
+    this.buscaIA = consulta;
+    this.buscandoIA.set(true);
+    this.erroIA.set('');
+
+    try {
+      const filtros = await this.buscaIaService.interpretar(consulta);
+
+      this.filtrosIA.set(filtros);
+      this.resultadosIA.set(this.buscaIaService.filtrar(this.imoveis, filtros));
+    } catch (e: any) {
+      this.erroIA.set(e.message || 'Erro ao buscar.');
+    } finally {
+      this.buscandoIA.set(false);
+    }
+  }
+
+  limparBuscaIA(): void {
+    this.buscaIA = '';
+    this.filtrosIA.set(null);
+    this.resultadosIA.set([]);
+    this.erroIA.set('');
+  }
+
+  get prioridadesBusca(): string[] {
+    return this.filtrosIA()?.prioridades ?? [];
+  }
+
+  rotuloPrioridade(p: string): string {
+    return this.rotulosPrioridade[p] ?? p;
+  }
+
+  notaPrioridade(imovel: Imovel, p: string): number {
+    return (imovel as any)[p] ?? 0;
+  }
+
+  get filtrosEntendidos(): string[] {
+    const f = this.filtrosIA();
+
+    if (!f) return [];
+
+    const moeda = (v: number) => 'R$ ' + v.toLocaleString('pt-BR');
+    const chips: string[] = [];
+
+    if (f.tipo) chips.push(f.tipo);
+    if (f.cidade) chips.push(f.cidade);
+    if (f.precoMin !== null) chips.push('A partir de ' + moeda(f.precoMin));
+    if (f.precoMax !== null) chips.push('Até ' + moeda(f.precoMax));
+    if (f.quartosMin !== null) chips.push(f.quartosMin + '+ quartos');
+    if (f.banheirosMin !== null) chips.push(f.banheirosMin + '+ banheiros');
+    if (f.vagasMin !== null) chips.push(f.vagasMin + '+ vagas');
+
+    f.prioridades.forEach((p) => chips.push('Prioridade: ' + this.rotuloPrioridade(p).toLowerCase()));
+
+    return chips;
+  }
   // ==========================================
   // USUÁRIO LOGADO
   // ==========================================
