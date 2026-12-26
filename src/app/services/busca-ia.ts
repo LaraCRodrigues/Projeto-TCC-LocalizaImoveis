@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { Imovel } from '../models/imovel';
 
 export interface FiltrosIA {
   tipo: string | null;
@@ -16,12 +17,40 @@ export interface MensagemChat {
   content: string;
 }
 
+export interface RecomendadoChat {
+  id: number;
+  motivo: string;
+}
+
 export interface RespostaChat {
   resposta: string;
   filtros: FiltrosIA | null;
+  recomendados: RecomendadoChat[];
+  sugestoes: string[];
 }
 
+// Resumo de um imóvel enviado ao assistente para ele conhecer o catálogo.
+export interface ItemCatalogo {
+  id: number;
+  titulo: string;
+  tipo: string;
+  localizacao: string;
+  preco: string;
+  quartos: number;
+  banheiros: number;
+  vagas: number;
+  area: number;
+  seguranca: number;
+  transporte: number;
+  comercio: number;
+  escolas: number;
+  hospitais: number;
+  lazer: number;
+  extras: string[];
+}
 
+// Só os campos que a busca usa. Serve tanto para o IMOVEIS do model
+// quanto para a lista local do explorar-imoveis.
 export interface ImovelBusca {
   tipo: string;
   localizacao: string;
@@ -36,6 +65,15 @@ export interface ImovelBusca {
   hospitais?: number;
   lazer?: number;
 }
+
+const ROTULOS_PRIORIDADE: Record<string, string> = {
+  seguranca: 'segurança',
+  transporte: 'transporte',
+  comercio: 'comércio',
+  escolas: 'escolas',
+  hospitais: 'hospitais',
+  lazer: 'lazer',
+};
 
 @Injectable({ providedIn: 'root' })
 export class BuscaIaService {
@@ -58,21 +96,77 @@ export class BuscaIaService {
     return dados.filtros as FiltrosIA;
   }
 
-  // Conversa com o assistente: envia o histórico e recebe a resposta (e filtros, se for hora de buscar).
-  async conversar(mensagens: MensagemChat[]): Promise<RespostaChat> {
-    const resposta = await fetch(this.urlChat, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mensagens }),
-    });
+  // Conversa com o assistente: envia o histórico e o resumo do catálogo.
+  async conversar(mensagens: MensagemChat[], catalogo: ItemCatalogo[]): Promise<RespostaChat> {
+    let resposta: Response;
 
-    const dados = await resposta.json();
+    try {
+      resposta = await fetch(this.urlChat, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mensagens, catalogo }),
+        signal: AbortSignal.timeout(30000),
+      });
+    } catch (e: any) {
+      if (e?.name === 'TimeoutError') {
+        throw new Error('A resposta demorou mais do que o esperado.');
+      }
+
+      throw new Error('Não consegui me conectar ao assistente. Verifique se a API está rodando.');
+    }
+
+    const dados = await resposta.json().catch(() => ({}));
 
     if (!resposta.ok) {
       throw new Error(dados.erro || 'Erro ao conversar com o assistente.');
     }
 
-    return dados as RespostaChat;
+    return {
+      resposta: dados.resposta ?? '',
+      filtros: dados.filtros ?? null,
+      recomendados: dados.recomendados ?? [],
+      sugestoes: dados.sugestoes ?? [],
+    };
+  }
+
+  // Transforma os imóveis do site no resumo que o assistente recebe.
+  montarCatalogo(imoveis: Imovel[]): ItemCatalogo[] {
+    return imoveis.map((i) => ({
+      id: i.id,
+      titulo: i.titulo,
+      tipo: i.tipo,
+      localizacao: i.localizacao,
+      preco: i.preco,
+      quartos: i.quartos,
+      banheiros: i.banheiros,
+      vagas: i.vagas,
+      area: i.area,
+      seguranca: i.seguranca,
+      transporte: i.transporte,
+      comercio: i.comercio,
+      escolas: i.escolas,
+      hospitais: i.hospitais,
+      lazer: i.lazer,
+      extras: [...(i.comodidades ?? []), ...(i.caracteristicas ?? [])].slice(0, 8),
+    }));
+  }
+
+  // Etiquetas legíveis do que a IA entendeu (ex.: "Casa", "Até R$ 500.000").
+  descreverFiltros(f: FiltrosIA): string[] {
+    const moeda = (v: number) => 'R$ ' + v.toLocaleString('pt-BR');
+    const chips: string[] = [];
+
+    if (f.tipo) chips.push(f.tipo);
+    if (f.cidade) chips.push(f.cidade);
+    if (f.precoMin !== null) chips.push('A partir de ' + moeda(f.precoMin));
+    if (f.precoMax !== null) chips.push('Até ' + moeda(f.precoMax));
+    if (f.quartosMin !== null) chips.push(f.quartosMin + '+ quartos');
+    if (f.banheirosMin !== null) chips.push(f.banheirosMin + '+ banheiros');
+    if (f.vagasMin !== null) chips.push(f.vagasMin + '+ vagas');
+
+    f.prioridades.forEach((p) => chips.push('Perto de: ' + (ROTULOS_PRIORIDADE[p] ?? p)));
+
+    return chips;
   }
 
   // Aplica os filtros e ordena pelas prioridades (notas da região).
@@ -99,6 +193,7 @@ export class BuscaIaService {
     return [...resultado].sort((a, b) => pontos(b) - pontos(a));
   }
 
+  // 'R$ 1.850.000' -> 1850000
   private precoParaNumero(preco: string): number {
     return Number(String(preco).replace(/\D/g, '')) || 0;
   }
